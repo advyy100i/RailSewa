@@ -1,123 +1,71 @@
-# 🚆 Real-Time Indian Railways Telegram Complaint Administration System
+# Real Time Indian Railways Telegram Complaint Administration System
 
-Automated **real-time classification of Indian Railways complaints** received via a Telegram Bot into **Emergency** and **Feedback** categories using **Apache Spark, Kafka, MySQL, and PHP**.  
-The complete cluster is deployed on **AWS EC2**, with **AWS RDS** handling all database operations.
+Automated Real-Time classification of Indian Railways complaints received via Telegram Bot into emergency and feedback using Apache Spark, Kafka, MySQL and PHP. The complete cluster is deployed on AWS EC2 and it uses AWS RDS for database operations.
 
----
+## Project Overview
 
-## 📌 Project Overview
-This system processes real-time complaints sent by Telegram users regarding the Indian Railways.  
-The complaints are:
+This system processes real-time complaints from Telegram users about Indian Railways, classifies them into emergency and feedback categories, and provides an interactive web interface for administrators to manage and respond to complaints via Telegram.
 
-1. **Received** through a Telegram Bot  
-2. **Streamed** to Apache Kafka  
-3. **Processed & Classified** in real time using Apache Spark  
-4. **Stored** in MySQL (AWS RDS)  
-5. **Displayed** on a PHP web dashboard for administrators  
-6. **Responded** back to users automatically via Telegram  
+## Technology Stack
 
----
+- **Backend Processing**: Apache Spark, Apache Kafka, Zookeeper
+- **Database**: MySQL (AWS RDS)
+- **Web Interface**: PHP, HTML, CSS, Bootstrap, jQuery, JavaScript, AJAX
+- **Machine Learning**: Python (scikit-learn, Spark MLlib)
+- **Deployment**: AWS EC2, AWS RDS
+- **Telegram Bot API**: For receiving complaints and sending responses
 
-## 🛠️ Technology Stack
+## Project Structure
 
-### **Backend Processing**
-- Apache Spark  
-- Apache Kafka  
-- Zookeeper  
-
-### **Database**
-- MySQL (AWS RDS)
-
-### **Web Interface**
-- PHP  
-- HTML, CSS, Bootstrap  
-- jQuery, JavaScript, AJAX  
-
-### **Machine Learning**
-- Python  
-- scikit-learn  
-- Spark MLlib  
-
-### **Deployment**
-- AWS EC2  
-- AWS RDS  
-
-### **Messaging**
-- Telegram Bot API  
-
----
-
-## 📁 Project Structure
-
+```
 RailSewa-FinalYearProject/
-├── kafka_file/ # Kafka streaming scripts (Telegram Bot Producers)
-├── railways/ # PHP web interface
-├── parsing_raw_tweets/ # Pre-processing utilities
-├── saved_model/ # Trained ML models
-├── data/ # Training datasets
-├── assets/ # Static web assets
-├── live_processing.py # Real-time processing script
-├── new_live_processing.py # Updated Spark streaming logic
-├── train_model.py # ML model training script
-├── sparksupport.py # Spark helper utilities
-└── IR-Complaint-Feedback-Mgmt-System.ipynb # Development notebook
+├── kafka_file/          # Kafka streaming scripts (Telegram Bot)
+├── railways/            # PHP web interface
+├── parsing_raw_tweets/  # Complaint parsing utilities
+├── saved_model/         # Trained ML models
+├── data/                # Training data and datasets
+├── assets/              # Static assets (CSS, JS, images)
+├── live_processing.py   # Live complaint processing
+├── new_live_processing.py  # Updated live processing
+├── train_model.py       # Model training script
+├── sparksupport.py      # Spark utility functions
+└── IR-Complaint-Feedback-Mgmt-System.ipynb  # Jupyter notebook
+```
 
-yaml
-Copy code
+## Pre-Requisites
 
----
+### System Requirements
+- Python 3.x
+- Apache Spark (3+ nodes cluster)
+- Apache Kafka & Zookeeper
+- MySQL (AWS RDS)
+- XAMPP server
+- Telegram Bot Token (from BotFather)
 
-## ⚙️ Pre-Requisites
+### AWS Setup
+1. Launch EC2 instances (master, slave1, slave2, xampp server)
+2. Setup AWS RDS for MySQL database
+3. Configure SSH communication between instances
+4. Setup Spark cluster (minimum 3 nodes)
 
-### **System Requirements**
-- Python 3.x  
-- Apache Spark (3-node cluster recommended)  
-- Apache Kafka + Zookeeper  
-- MySQL (AWS RDS)  
-- XAMPP server  
-- Telegram Bot Token  
+### Telegram Bot Setup
+1. Open Telegram and search for **@BotFather**
+2. Send `/newbot` command
+3. Follow instructions to create a bot
+4. Copy the Bot Token provided
+5. Add token to `.env` file as `TELEGRAM_BOT_TOKEN`
 
----
+## Installation
 
-## ☁️ AWS Setup
+### 1. Database Setup
 
-1. Launch EC2 instances:  
-   - Master  
-   - Slave 1  
-   - Slave 2  
-   - XAMPP server  
-
-2. Setup AWS RDS for MySQL  
-3. Configure SSH communication  
-4. Configure Spark cluster (≥ 3 nodes)
-
----
-
-## 🤖 Telegram Bot Setup
-
-1. Open Telegram → search **@BotFather**  
-2. Send `/newbot`  
-3. Complete setup  
-4. Copy bot token  
-5. Add to `.env`:
-
-TELEGRAM_BOT_TOKEN=your_bot_token
-
-yaml
-Copy code
-
----
-
-## 🔧 Installation & Setup
-
-### **1. Database Setup (AWS RDS)**
-
+Login to AWS RDS:
 ```bash
-mysql -h "DB-ENDPOINT" -P 3306 -u "username" -p
-Create database & tables:
+mysql -h "your-database-ip" -P 3306 -u "username" -p
+```
 
-sql
-Copy code
+Create database and tables:
+```sql
 CREATE DATABASE twitter;
 USE twitter;
 
@@ -141,129 +89,145 @@ CREATE TABLE admin (
     password varchar(255),
     email varchar(100)
 );
-2. Start Zookeeper (master, slave1, slave2)
-bash
-Copy code
+```
+
+### 2. Zookeeper Setup
+
+On master, slave1, and slave2:
+```bash
 zkServer.sh start
-3. Start Kafka Brokers
-Master:
+```
 
-bash
-Copy code
+### 3. Kafka Setup
+
+On master:
+```bash
 cd kafka
 nohup bin/kafka-server-start.sh config/server.properties &
-Slaves:
+```
 
-bash
-Copy code
+On slave1 and slave2:
+```bash
 cd kafka
 nohup bin/kafka-server-start.sh config/server.properties &
-Create topic (once):
+```
 
-bash
-Copy code
-bin/kafka-topics.sh --create --zookeeper localhost:2181 \
---partitions 1 --topic twitterstream --replication-factor 1
-4. Start Kafka Consumers
-bash
-Copy code
-bin/kafka-console-consumer.sh --bootstrap-server localhost:2181 \
---topic twitterstream --from-beginning &
-5. Start Streaming from Telegram
-bash
-Copy code
+Create Kafka topic (on master, only once):
+```bash
+cd kafka
+bin/kafka-topics.sh --create --zookeeper localhost:2181 --partitions 1 --topic twitterstream --replication-factor 1
+```
+
+### 4. Start Kafka Consumers
+
+On master, slave1, slave2:
+```bash
+cd kafka
+bin/kafka-console-consumer.sh --bootstrap-server localhost:2181 --topic twitterstream --from-beginning &
+```
+
+### 5. Start Streaming
+
+On master:
+```bash
 python kafka_file/stream_data.py &
-6. Train ML Model
-bash
-Copy code
+```
+
+### 6. Train Model (One-time)
+
+On master:
+```bash
 spark-submit train_model.py
-7. Start Real-Time Processing
-bash
-Copy code
-spark-submit --packages org.apache.spark:spark-streaming-kafka-0-8_2.11:2.1.0 \
-new_live_processing.py
-8. Install PHP Dependencies
-bash
-Copy code
+```
+
+### 7. Start Live Processing
+
+On master:
+```bash
+spark-submit --packages org.apache.spark:spark-streaming-kafka-0-8_2.11:2.1.0 new_live_processing.py
+```
+
+### 8. Install PHP Dependencies
+
+On xampp server:
+```bash
+# Install Composer if not already installed
+# Then install PHP dependencies
 composer install
-9. Start Web Server
-bash
-Copy code
+```
+
+### 9. Start Web Server
+
+On xampp server:
+```bash
 sudo /opt/lampp/lampp start
+```
+
 Access:
+- Website: `http://IP-Address/railways/`
+- phpMyAdmin: `http://IP-Address/phpmyadmin/`
 
-Dashboard: http://<server-ip>/railways/
+## PHP Dependencies
 
-phpMyAdmin: http://<server-ip>/phpmyadmin/
+Install PHP dependencies using Composer:
+```bash
+composer install
+```
 
-⚙️ Configuration
-Telegram Token
-Add to .env:
+This will install the TwitterOAuth library required for posting responses to Twitter.
 
-ini
-Copy code
-TELEGRAM_BOT_TOKEN=your_bot_token
-Update DB Credentials
-Files to edit:
+## Configuration
 
-new_live_processing.py
+### Telegram Bot Configuration
 
-railways/config.php
+Update `.env` file with your Telegram Bot Token:
+```bash
+TELEGRAM_BOT_TOKEN=your_bot_token_from_botfather
+```
 
-🚀 Usage Flow
-User sends complaint to Telegram Bot
+To get a bot token:
+1. Open Telegram → Search for @BotFather
+2. Send `/newbot` command
+3. Follow instructions
+4. Copy the token provided
 
-Kafka receives complaint
+### Database Configuration
 
-Spark classifies: Emergency / Feedback
+Update database connection details in:
+- `new_live_processing.py`
+- `railways/config.php`
 
-MySQL stores complaint
+## Usage
 
-Admin dashboard displays complaint
+1. Users send complaints to your Telegram Bot
+2. Complaints are automatically sent to Kafka for processing
+3. Spark classifies complaints as emergency (1) or feedback (0)
+4. Complaints are stored in MySQL database
+5. Administrators can view and respond to complaints via the web interface
+6. Responses are automatically sent back to users via Telegram
 
-Admin responds
+## Features
 
-Telegram Bot sends reply to user
+- Real-time complaint reception via Telegram Bot
+- Automatic classification using ML models
+- Interactive web dashboard for administrators
+- Automated response system via Telegram
+- PNR extraction from complaints
+- Location tracking (latitude/longitude) - optional
+- Historical data analysis
+- User-friendly Telegram interface
 
-⭐ Features
-✔ Real-time complaint ingestion
-✔ ML-based emergency classification
-✔ Spark streaming analytics
-✔ Web dashboard for admins
-✔ Automated Telegram responses
-✔ PNR extraction
-✔ Optional GPS extraction
-✔ Historical log tracking
+## License
 
-📄 License
 MIT License
 
-🤝 Contributing
-PRs and issues are welcome!
+## Contributing
 
-🙏 Acknowledgments
-Apache Spark
+PRs and Issues are welcome!
 
-Apache Kafka
+## Acknowledgments
 
-Telegram Bot API
-
-yaml
-Copy code
-
----
-
-If you want:
-
-📌 badges → *build, license, contributors*  
-📌 architecture diagram (PNG or Mermaid)  
-📌 screenshots section  
-📌 demo GIF  
-
-Just tell me and I’ll add them!
-
-
-
-
-
+- Apache Spark Community
+- Apache Kafka Community
+- Telegram Bot API
 
